@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#34634e">
+  <meta name="description" content="ArqueoLógica: jogo de aventura, combinatória e raciocínio lógico inspirado em Mastermind.">
+  <title>ArqueoLógica</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #f2efe6; }
+    body { font: 16px/1.5 system-ui, sans-serif; color: #263d35; }
+    canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #f2efe6; }
+    #loading[hidden], [hidden] { display: none !important; }
+    .card { max-width: 600px; width: 100%; text-align: center; }
+    .logo { width: 100%; height: auto; margin-bottom: 24px; }
+    progress { display: block; width: min(360px, 100%); height: 12px; margin: 18px auto; accent-color: #34634e; }
+    #message { margin: 12px 0; }
+    button { border: 1px solid #34634e; background: #34634e; color: #fffaf1; padding: 12px 24px; border-radius: 12px; font: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #b87738; outline-offset: 4px; }
+    #storage { position: fixed; bottom: 12px; left: 12px; right: 12px; max-width: 720px; margin: auto; padding: 10px 16px; border: 1px solid #b87738; border-radius: 10px; background: #fffaf1; text-align: center; }
+    .license { position: fixed; right: 8px; bottom: 2px; font-size: 10px; color: #6e766b; }
+  </style>
+  <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="ArqueoLógica. Use o mouse ou Tab e Enter para jogar.">Seu navegador precisa oferecer suporte a canvas.</canvas>
+  <div id="loading" role="status" aria-live="polite">
+    <div class="card">
+      <img class="logo" src="logo.png" alt="ArqueoLógica — Aventura, Ciência e Matemática" width="2172" height="724">
+      <p id="message">Carregando o jogo…</p>
+      <progress id="progress" aria-label="Carregamento"></progress>
+      <button id="retry" hidden>Recarregar</button>
+    </div>
+  </div>
+  <div id="storage" hidden role="status">O navegador não permitiu salvar. O progresso ficará disponível apenas nesta sessão.</div>
+  <noscript>Ative o JavaScript para jogar ArqueoLógica.</noscript>
+  <script src="index.js"></script>
+  <script>
+    const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1813476,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+    const GODOT_THREADS_ENABLED = false;
+    const engine = new Engine(GODOT_CONFIG);
+    const loading = document.getElementById('loading');
+    const message = document.getElementById('message');
+    const progress = document.getElementById('progress');
+    const retry = document.getElementById('retry');
+    retry.addEventListener('click', () => location.reload());
+    function fail(error) {
+      console.error('ArqueoLógica:', error);
+      message.textContent = location.protocol === 'file:'
+        ? 'Abra o jogo pelo endereço de um site ou pelo atalho de teste local.'
+        : 'Não foi possível carregar o jogo. Verifique a conexão e tente novamente.';
+      progress.hidden = true;
+      retry.hidden = false;
+      loading.hidden = false;
+    }
+    const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+    if (location.protocol === 'file:') {
+      fail(new Error('A versão web precisa ser servida por HTTP ou HTTPS.'));
+    } else if (missing.length) {
+      message.textContent = 'Este navegador não oferece os recursos necessários. Use uma versão atual do Chrome, Edge ou Firefox com WebGL 2.';
+      progress.hidden = true;
+      console.error('Recursos ausentes:', missing);
+    } else {
+      engine.startGame({
+        onProgress(current, total) {
+          if (total > 0) { progress.max = total; progress.value = current; }
+        },
+        onPrintError(text) {
+          console.error(text);
+          if (/IndexedDB|userfs|persistent.*(fail|error)/i.test(text)) document.getElementById('storage').hidden = false;
+        }
+      }).then(() => {
+        loading.hidden = true;
+        document.getElementById('canvas').focus();
+      }).catch(fail);
+    }
+  </script>
+</body>
+</html>
+
